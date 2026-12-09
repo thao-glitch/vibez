@@ -114,6 +114,26 @@ node server/provision-admin.js --email you@example.com --password '…'
 ```
 `.admin-credentials` is gitignored and never printed in chat. Banned users cannot log in or use existing sessions/sockets. Admin API lives under `/api/admin/*` and is protected by JWT + admin checks.
 
+## 📲 Install as an app (PC & mobile) & upgrades
+
+Vibez is an installable **PWA** (Progressive Web App) served from https://vibez-livid.vercel.app:
+
+| Device | How to install |
+|---|---|
+| **Android** (Chrome) | Open the URL → menu → **Install app** (or “Add to Home screen”) |
+| **iPhone / iPad** (Safari) | Open the URL → Share → **Add to Home Screen** |
+| **Windows / macOS / Linux** (Chrome/Edge) | Open the URL → install icon in the address bar (or menu → **Install Vibez**) |
+
+The installed app runs full-screen like a native app (icon, splash, offline shell) and keeps using the same live account/database.
+
+### Upgrades (self-updating installs)
+- **Automatic:** a service worker (`client/public/sw.js`) checks for a new deployment every 5 minutes and when the app regains focus. When a new version exists, the in-app banner offers **Update now** → the installed app upgrades **in place** (same install, new code) and reloads.
+- **Announced by admin:** the admin console (`/admin` → **App updates**) can publish an in-app alert (version, message, optional *force* flag that removes “Later”). Users see it in the app and tap Update.
+- Publishing a new build is just `vercel deploy --prod` (or reconnect Vercel to this GitHub repo for auto-deploys on push).
+
+## 🚀 GitHub
+Source: **https://github.com/thao-glitch/vibez**
+
 ## Tech
 React + Vite frontend · Node/Express + Socket.IO backend · WebRTC (STUN) · JWT auth · bcryptjs · google-auth-library · JSON-file store in `server/data/db.json` (swap for Postgres/SQLite before scaling)
 
