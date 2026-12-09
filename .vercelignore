@@ -1,0 +1,7 @@
+.env
+.env.local
+.env*.local
+server/data
+node_modules
+.git
+supabase/.temp

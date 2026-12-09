@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+.vercel/
+.admin-credentials
+server/data/
+supabase/.temp/
