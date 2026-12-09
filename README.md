@@ -134,6 +134,8 @@ The installed app runs full-screen like a native app (icon, splash, offline shel
 ## 🚀 GitHub
 Source: **https://github.com/thao-glitch/vibez**
 
+Installables are published on the **[Releases page](https://github.com/thao-glitch/vibez/releases/latest)** (web build, and desktop/mobile installers where attached) — the release notes carry the install & upgrade instructions.
+
 ## Tech
 React + Vite frontend · Node/Express + Socket.IO backend · WebRTC (STUN) · JWT auth · bcryptjs · google-auth-library · JSON-file store in `server/data/db.json` (swap for Postgres/SQLite before scaling)
 
