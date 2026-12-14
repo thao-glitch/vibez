@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { io } from 'socket.io-client'
+import { supabase, createSupabaseMatcher, subscribeUserChannel, broadcastToUser } from './realtime.js'
 
 const COUNTRIES = ['🌍 Worldwide','🇺🇸 United States','🇬🇧 United Kingdom','🇨🇦 Canada','🇦🇺 Australia','🇳🇬 Nigeria','🇰🇪 Kenya','🇿🇦 South Africa','🇬🇭 Ghana','🇪🇸 Spain','🇫🇷 France','🇩🇪 Germany','🇮🇹 Italy','🇳🇱 Netherlands','🇸🇪 Sweden','🇹🇷 Türkiye','🇦🇪 UAE','🇮🇳 India','🇯🇵 Japan','🇰🇷 South Korea','🇧🇷 Brazil','🇲🇽 Mexico','🇦🇷 Argentina','🇵🇭 Philippines','🇮🇩 Indonesia','🇵🇰 Pakistan']
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
@@ -253,6 +254,8 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
   const localRef = useRef(null), remoteRef = useRef(null)
   const pcRef = useRef(null), streamRef = useRef(null)
   const partnerRef = useRef(null)
+  const matcherRef = useRef(null)
+  const transportRef = useRef(null) // 'socket' | 'supa' for the current call
   const phaseRef = useRef('idle')
   phaseRef.current = phase
 
@@ -332,6 +335,31 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
     }
   }, [socket])
 
+  useEffect(() => {
+    if (!supabase) return
+    const matcher = createSupabaseMatcher({
+      supabase,
+      me,
+      getStream: () => streamRef.current,
+      callbacks: {
+        onSearching: () => { setPhase('searching'); setPartner(null) },
+        onFound: ({ partner: p }) => { setPartner(p); setPhase('matched'); setSeconds(0); setError('') },
+        onEnded: (reason) => {
+          setPartner(null)
+          if (phaseRef.current !== 'matched') return
+          toast(reason === 'insufficient_coins' ? '💸 Call ended — you ran out of coins! Top up to keep matching.' : reason === 'player_left' ? 'Your partner left the call 👋' : 'Call ended 👋')
+          setPhase('idle'); setBilling(null)
+        },
+        onError: (msg) => { setError(msg); setPhase('idle'); toast(msg) },
+        onRemoteStream: (stream) => { if (remoteRef.current) remoteRef.current.srcObject = stream },
+        onBilling: (b) => setBilling(b),
+        onPaymentRequired: (payload) => { setPhase('idle'); onPaymentRequired?.(payload) },
+      },
+    })
+    matcherRef.current = matcher
+    return () => matcher.dispose()
+  }, [])
+
   useEffect(() => { if (localRef.current && streamRef.current && !localRef.current.srcObject) localRef.current.srcObject = streamRef.current }, [phase])
 
   useEffect(() => {
@@ -345,8 +373,9 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
     try {
       await ensureCamera()
       if (localRef.current && streamRef.current) localRef.current.srcObject = streamRef.current
-      setPhase('searching')
-      socket?.emit('match:find')
+      if (socket?.connected) { transportRef.current = 'socket'; setPhase('searching'); socket.emit('match:find') }
+      else if (matcherRef.current) { transportRef.current = 'supa'; matcherRef.current.find() }
+      else { setError('Realtime is not available. Check your internet connection and try again.'); setPhase('idle') }
     } catch {
       setError('🎥 Camera/mic access was blocked. Please allow camera & microphone in your browser, then tap Start Matching again.')
     }
@@ -354,12 +383,21 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
 
   useEffect(() => { if (autoStartNonce) start() }, [autoStartNonce])
 
-  const stopSearch = () => { socket?.emit('match:stop-search'); setPhase('idle') }
-  const endCall = () => { cleanupPeer(); socket?.emit('match:end'); setPartner(null); setPhase('idle'); setBilling(null) }
+  const stopSearch = () => {
+    if (transportRef.current === 'supa') matcherRef.current?.end()
+    else socket?.emit('match:stop-search')
+    setPhase('idle')
+  }
+  const endCall = () => {
+    if (transportRef.current === 'supa') matcherRef.current?.end()
+    else { cleanupPeer(); socket?.emit('match:end') }
+    setPartner(null); setPhase('idle'); setBilling(null)
+  }
   const next = async () => {
     cleanupPeer(); setPartner(null)
-    socket?.emit('match:end')
     await ensureCamera().catch(() => {})
+    if (transportRef.current === 'supa') { matcherRef.current?.next(); return }
+    socket?.emit('match:end')
     setPhase('searching')
     setTimeout(() => socket?.emit('match:find'), 250)
   }
@@ -474,16 +512,22 @@ function MessagesView({ me, token, socket, toast, conversations, refreshConversa
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, typing])
 
   useEffect(() => {
-    if (!socket) return
     const onNew = ({ conversationId, message }) => {
       if (conversationId === activeRef.current)
         setMessages(prev => prev.some(m => m.id === message.id) ? prev : [...prev, message])
       refreshConversations()
     }
     const onTyping = ({ conversationId, typing: t }) => { if (conversationId === activeRef.current) setTyping(t) }
-    socket.on('message:new', onNew)
-    socket.on('message:typing', onTyping)
-    return () => { socket.off('message:new', onNew); socket.off('message:typing', onTyping) }
+    const onWinMsg = (e) => onNew(e.detail)
+    const onWinTyping = (e) => onTyping(e.detail)
+    window.addEventListener('vibez:message', onWinMsg)
+    window.addEventListener('vibez:typing', onWinTyping)
+    socket?.on('message:new', onNew)
+    socket?.on('message:typing', onTyping)
+    return () => {
+      socket?.off('message:new', onNew); socket?.off('message:typing', onTyping)
+      window.removeEventListener('vibez:message', onWinMsg); window.removeEventListener('vibez:typing', onWinTyping)
+    }
   }, [socket, refreshConversations])
 
   useEffect(() => {
@@ -497,10 +541,12 @@ function MessagesView({ me, token, socket, toast, conversations, refreshConversa
     if (!text || !activeChatId) return
     setInput('')
     socket?.emit('message:typing', { conversationId: activeChatId, typing: false })
+    if (!socket?.connected && partner) broadcastToUser(partner.id, 'typing', { conversationId: activeChatId, typing: false, userId: me.id })
     try {
       const data = await api(`/api/conversations/${activeChatId}/messages`, { method: 'POST', token, body: { text } })
       setMessages(prev => [...prev, data.message])
       refreshConversations()
+      if (!socket?.connected && partner) broadcastToUser(partner.id, 'message', { conversationId: activeChatId, message: data.message })
     } catch (ex) {
       if (ex.code === 'PAYMENT_REQUIRED') { toast(ex.message); onPaymentRequired?.() }
       else { toast(ex.message); setInput(text) }
@@ -510,6 +556,7 @@ function MessagesView({ me, token, socket, toast, conversations, refreshConversa
   const onTypingInput = (val) => {
     setInput(val)
     if (activeChatId) socket?.emit('message:typing', { conversationId: activeChatId, typing: val.length > 0 })
+    if (activeChatId && !socket?.connected && partner) broadcastToUser(partner.id, 'typing', { conversationId: activeChatId, typing: val.length > 0, userId: me.id })
   }
 
   // group messages by day
@@ -907,6 +954,17 @@ export default function App() {
     }
     refreshConversations()
   }, [token, me?.gender, me?.age])
+
+  // Realtime chat/typing over Supabase broadcast (works on the deployed app,
+  // where the Socket.IO server can't run). Socket.IO path stays for full hosts.
+  useEffect(() => {
+    if (!supabase || !me?.id) return
+    const ch = subscribeUserChannel(me.id, {
+      message: (payload) => window.dispatchEvent(new CustomEvent('vibez:message', { detail: payload })),
+      typing: (payload) => window.dispatchEvent(new CustomEvent('vibez:typing', { detail: payload })),
+    })
+    return () => ch?.unsubscribe()
+  }, [me?.id])
 
   const changedMe = (user) => { setMe(user); if (user?.gender) setShowSettings(false) }
 

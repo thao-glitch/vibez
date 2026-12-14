@@ -241,6 +241,7 @@ db.users.forEach(ensureWalletFields)
 if (!Array.isArray(db.payments)) db.payments = []
 if (!Array.isArray(db.adminAudit)) db.adminAudit = []
 if (!db.appNotice) db.appNotice = { active: false }
+if (!db.matchCharges) db.matchCharges = {}
 if (!Array.isArray(db.appUpdates)) db.appUpdates = []
 
 // ---------- Helpers ----------
@@ -889,6 +890,44 @@ io.on('connection', (socket) => {
     const u = byId(userId); if (u) { u.lastActiveAt = now(); saveDb() }
   })
 })
+
+// ---------- Match billing over REST (used by the Supabase-Realtime transport) ----------
+// First minute / free match is charged when the call connects; each further
+// minute is charged by the client's minute timer calling /api/match/minute.
+function cleanupMatchCharges() {
+  if (!db.matchCharges) db.matchCharges = {}
+  const keys = Object.keys(db.matchCharges)
+  if (keys.length > 500) for (const k of keys.slice(0, keys.length - 500)) delete db.matchCharges[k]
+}
+app.post('/api/match/start', requireAuth, ah(async (req, res) => {
+  if (supabase) { await flushDb().catch(() => {}); await reloadStateFromSupabase().catch(() => {}) }
+  const partner = byId(req.body?.partnerId)
+  const matchId = cleanText(req.body?.matchId, 120)
+  if (!partner || !matchId) return res.status(400).json({ error: 'Invalid match.' })
+  if (!req.me.gender || !partner.gender || oppositeOf(req.me.gender) !== partner.gender)
+    return res.status(403).json({ error: 'Vibez only connects males with females.' })
+  cleanupMatchCharges()
+  const rec = db.matchCharges[matchId] = db.matchCharges[matchId] || { at: now(), users: {} }
+  if (rec.users[req.me.id]) return res.json({ billing: rec.users[req.me.id], wallet: walletFor(req.me) })
+  const w = walletFor(req.me)
+  if (w.freeMatches.remaining <= 0 && (req.me.coins || 0) < CALL_COST_PER_MINUTE) return res.status(402).json(paymentRequired(req.me, 'match'))
+  const billing = billingForConnect(req.me)
+  rec.users[req.me.id] = billing
+  saveDb(); if (supabase) await flushDb()
+  res.json({ billing, wallet: walletFor(req.me) })
+}))
+app.post('/api/match/minute', requireAuth, ah(async (req, res) => {
+  if (supabase) { await flushDb().catch(() => {}); await reloadStateFromSupabase().catch(() => {}) }
+  const matchId = cleanText(req.body?.matchId, 120)
+  const bill = db.matchCharges?.[matchId]?.users?.[req.me.id]
+  if (!bill) return res.status(400).json({ error: 'Unknown match.' })
+  if (bill.type !== 'paid') return res.json({ end: false, billing: bill })
+  if ((req.me.coins || 0) < CALL_COST_PER_MINUTE) return res.json({ end: true, wallet: walletFor(req.me) })
+  req.me.coins -= CALL_COST_PER_MINUTE; bill.minutesCharged += 1
+  addTx(req.me, 'call_minute', -CALL_COST_PER_MINUTE, `Call — minute ${bill.minutesCharged}`)
+  saveDb(); if (supabase) await flushDb()
+  res.json({ end: false, billing: bill, wallet: walletFor(req.me) })
+}))
 
 // ---------- App version & update notices (shown in-app) ----------
 app.get('/api/app/version', (req, res) => {
