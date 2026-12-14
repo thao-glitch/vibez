@@ -327,6 +327,8 @@ async function requireAdmin(req, res, next) {
   } catch (e) { res.status(500).json({ error: 'Admin check failed: ' + e.message }) }
 }
 const cleanText = (s, max = 2000) => String(s || '').trim().slice(0, max)
+// Wrap async route handlers so rejected promises reach the error middleware.
+const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
 
 // ---------- App ----------
 const app = express()
@@ -935,7 +937,6 @@ app.get('/api/app/version', (req, res) => {
 })
 
 // ---------- Admin API (console at /admin shares this database) ----------
-const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
 function adminUserView(u) {
   const convs = db.conversations.filter(c => c.participantIds.includes(u.id))
   const msgs = convs.reduce((n, c) => n + (c.messages || []).length, 0)
