@@ -3,6 +3,9 @@ import { io } from 'socket.io-client'
 
 const COUNTRIES = ['🌍 Worldwide','🇺🇸 United States','🇬🇧 United Kingdom','🇨🇦 Canada','🇦🇺 Australia','🇳🇬 Nigeria','🇰🇪 Kenya','🇿🇦 South Africa','🇬🇭 Ghana','🇪🇸 Spain','🇫🇷 France','🇩🇪 Germany','🇮🇹 Italy','🇳🇱 Netherlands','🇸🇪 Sweden','🇹🇷 Türkiye','🇦🇪 UAE','🇮🇳 India','🇯🇵 Japan','🇰🇷 South Korea','🇧🇷 Brazil','🇲🇽 Mexico','🇦🇷 Argentina','🇵🇭 Philippines','🇮🇩 Indonesia','🇵🇰 Pakistan']
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+// Optional realtime/API backend (e.g. the Node server on Render/Railway/Fly).
+// Empty = same origin (local dev / full-stack hosting).
+const API_BASE = import.meta.env.VITE_API_BASE || ''
 const avatarFor = (u) => u?.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(u?.name || 'Viber')}&background=8b5cf6&color=fff&size=256`
 const fmtTime = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 const fmtDay = (t) => {
@@ -16,7 +19,7 @@ const fmtDay = (t) => {
 const fmtDur = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 async function api(path, { method = 'GET', body, token } = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(API_BASE + path, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined,
@@ -227,7 +230,7 @@ function ExploreView({ me, token, toast, openProfile, goVideos }) {
                 </div>
                 <div className="person-shade">
                   <div className="person-name"><span className={`online-dot ${u.online ? '' : 'off'}`} />{u.name}, {u.age}</div>
-                  <div className="person-meta">{u.country} · {u.online ? 'Online now' : 'Away'}</div>
+                  <div className="person-meta">{u.country} · {u.online ? 'Online now' : u.isDemo ? 'Demo profile' : 'Away'}</div>
                   <div className="chips">{(u.interests || []).slice(0, 3).map(i => <span key={i} className="chip">{i}</span>)}</div>
                 </div>
               </div>
@@ -896,7 +899,7 @@ export default function App() {
   useEffect(() => {
     if (!token || !me?.gender || !me?.age) return
     if (!socketRef.current) {
-      const s = io({ auth: { token } })
+      const s = io(API_BASE || undefined, { auth: { token } })
       socketRef.current = s; setSocket(s)
       s.on('connect_error', () => {})
       s.on('message:new', () => refreshConversations())

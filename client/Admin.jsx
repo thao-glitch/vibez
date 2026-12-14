@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import './admin.css'
 
 const TOKEN_KEY = 'vibez_admin_token'
+const API_BASE = import.meta.env.VITE_API_BASE || ''
 async function api(path, { method = 'GET', body, token } = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(API_BASE + path, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined,

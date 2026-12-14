@@ -1,0 +1,38 @@
+# One-click deploy of the Vibez realtime backend (WebSockets supported) on Render.
+# https://render.com -> New -> Blueprint -> pick this repo.
+services:
+  - type: web
+    name: vibez
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install && npm run build
+    startCommand: node server/index.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      # Shared Supabase database
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # M-Pesa Daraja (encrypted config)
+      - key: MPESA_ENV
+        value: production
+      - key: MPESA_SHORTCODE
+        sync: false
+      - key: MPESA_PARTY_B
+        sync: false
+      - key: MPESA_TXN_TYPE
+        value: CustomerBuyGoodsOnline
+      - key: MPESA_ACCOUNT_REFERENCE
+        value: VIBEZCOINS
+      - key: MPESA_CALLBACK_URL
+        sync: false
+      - key: MPESA_ENCRYPTION_KEY
+        sync: false
+      - key: MPESA_SECRETS_ENCRYPTED
+        sync: false

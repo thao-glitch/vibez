@@ -287,7 +287,8 @@ function sanitize(u, me = null) {
     id: u.id, name: u.name, email: u.email, gender: u.gender || null, age: u.age || null,
     country: u.country || '', bio: u.bio || '', photoUrl: u.photoUrl || '',
     interests: u.interests || [], createdAt: u.createdAt, isNew: (now() - u.createdAt) < 14 * DAY,
-    online: onlineUsers.has(u.id) ? true : !!u.seededOnline,
+    online: onlineUsers.has(u.id),   // only real connected users are online (seeded profiles can't match)
+    isDemo: !!u.isSeed,
     lastActiveAt: u.lastActiveAt,
     googleLinked: !!u.googleSub,
     likedByMe: me ? (me.likedIds || []).includes(u.id) : false,

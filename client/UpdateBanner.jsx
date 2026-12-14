@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 const DISMISS_KEY = 'vibez_dismissed_update'
+const API_BASE = import.meta.env.VITE_API_BASE || ''
 
 // Shows an in-app upgrade alert when either:
 //  1. the service worker has a new app version ready (installed apps upgrade in place), or
@@ -15,7 +16,7 @@ export default function UpdateBanner() {
     let alive = true
     const check = async () => {
       try {
-        const r = await fetch('/api/app/version')
+        const r = await fetch(API_BASE + '/api/app/version')
         const d = await r.json()
         if (!alive) return
         setNotice(d.notice || null)
