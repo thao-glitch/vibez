@@ -90,6 +90,7 @@ function Overview({ token, onAuthLost, toast }) {
       <p className="adm-sub">Everything happening on the app right now. Updated {fmtDT(stats.updatedAt)}.</p>
       <div className="adm-stats">
         <Stat icon="👥" label="Users" value={fmtN(stats.users)} sub={`+${stats.newUsers7d} this week · ${stats.active7d} active`} />
+        <Stat icon="📱" label="App installs" value={fmtN(stats.installs?.installed || 0)} sub={`${fmtN(stats.installs?.devices || 0)} devices · ${fmtN(stats.installs?.activeNow || 0)} active now · ${fmtN(stats.installs?.usersInstalled || 0)} users`} />
         <Stat icon="🟢" label="Online now" value={fmtN(stats.online)} sub={`${stats.byGender.male} ♂ · ${stats.byGender.female} ♀ · ${stats.byGender.unset} unset`} />
         <Stat icon="🎥" label="Video calls" value={fmtN(stats.calls)} sub={`${fmtN(stats.callMinutes)} minutes total`} />
         <Stat icon="💬" label="Conversations" value={fmtN(stats.conversations)} sub={`${fmtN(stats.messages)} messages`} />
@@ -163,6 +164,7 @@ function UserModal({ user, token, onClose, onUpdated, onDeleted, toast, onAuthLo
         <div style={{ flex: 1 }}>
           <div className="adm-user-name">{u.name}, {u.age || '?'} {u.isAdmin && <Badge tone="violet">ADMIN</Badge>} {u.banned && <Badge tone="bad">BANNED</Badge>} {u.online && <Badge tone="good">ONLINE</Badge>}</div>
           <div className="adm-muted">{u.email} · {u.country} · {u.gender || 'gender unset'} · joined {fmtDate(u.createdAt)}</div>
+          {u.installed && <div className="adm-muted">📱 App installed{u.installPlatform ? ` on ${u.installPlatform}` : ''} · since {fmtDate(u.installedAt)} · last open {fmtDT(u.lastAppOpenAt)} · {u.installDevices} device{u.installDevices === 1 ? '' : 's'}</div>}
           <div className="adm-muted">🪙 {fmtN(u.coins)} coins · {u.freeMatchesUsed}/10 free matches used · {u.chatTicketsUsed}/5 chat tickets used</div>
           {u.banned && u.banReason && <div className="adm-warn">Ban reason: {u.banReason}</div>}
         </div>
@@ -225,7 +227,7 @@ function Users({ token, onAuthLost, toast }) {
       <p className="adm-sub">{data.total} accounts · moderate, adjust coins, edit profiles and ban</p>
       <div className="adm-toolbar">
         <input className="adm-search" placeholder="Search name, email, id or country…" value={q} onChange={e => setQ(e.target.value)} />
-        <Chips value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'new', label: 'New (7d)' }, { value: 'online', label: 'Online' }, { value: 'admin', label: 'Admins' }, { value: 'banned', label: 'Banned' }]} />
+        <Chips value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'new', label: 'New (7d)' }, { value: 'online', label: 'Online' }, { value: 'installed', label: '📱 Installed' }, { value: 'admin', label: 'Admins' }, { value: 'banned', label: 'Banned' }]} />
       </div>
       {loading ? <div className="adm-empty">Loading…</div> : data.users.length === 0 ? <div className="adm-empty">No users match.</div> : (
         <div className="adm-table-wrap">
@@ -238,7 +240,7 @@ function Users({ token, onAuthLost, toast }) {
                   <td>{u.gender || '—'} / {u.age || '—'}</td>
                   <td>{u.country}</td>
                   <td>🪙 {fmtN(u.coins)}</td>
-                  <td>{u.isAdmin && <Badge tone="violet">ADMIN</Badge>} {u.banned && <Badge tone="bad">BANNED</Badge>} {u.online && <Badge tone="good">ON</Badge>} {u.isSeed && <Badge>SEED</Badge>}</td>
+                  <td>{u.isAdmin && <Badge tone="violet">ADMIN</Badge>} {u.banned && <Badge tone="bad">BANNED</Badge>} {u.online && <Badge tone="good">ON</Badge>} {u.installed && <Badge tone="warn">📱 APP</Badge>} {u.isSeed && <Badge>SEED</Badge>}</td>
                   <td className="adm-muted">{fmtDate(u.createdAt)}</td>
                 </tr>
               ))}
@@ -247,6 +249,56 @@ function Users({ token, onAuthLost, toast }) {
         </div>
       )}
       {selected && <UserModal user={selected} token={token} onClose={() => setSelected(null)} onUpdated={onUpdated} onDeleted={onDeleted} toast={toast} onAuthLost={onAuthLost} />}
+    </div>
+  )
+}
+
+/* ---------- installs ---------- */
+function Installs({ token, onAuthLost, toast }) {
+  const [data, setData] = useState(null)
+  const [filter, setFilter] = useState('all')
+  const load = useCallback(async () => {
+    try { setData(await api('/api/admin/installs', { token })) }
+    catch (e) { if (e.status === 401 || e.status === 403) onAuthLost(e.message); else toast(e.message) }
+  }, [token])
+  useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t) }, [load])
+  if (!data) return <div className="adm-empty">Loading…</div>
+  const cutoff = Date.now() - 5 * 60000
+  const rows = data.installs.filter(i =>
+    filter === 'installed' ? !!i.installedAt
+      : filter === 'active' ? (i.lastInstalledOpenAt || 0) > cutoff
+        : filter === 'anonymous' ? !i.user
+          : true)
+  const s = data.summary
+  return (
+    <div>
+      <h1 className="adm-h1">Installs</h1>
+      <p className="adm-sub">Every device that installed the Vibez app, linked to its account when signed in. Refreshes every 30s.</p>
+      <div className="adm-stats">
+        <Stat icon="📱" label="Installed devices" value={fmtN(s.installed)} sub={`${fmtN(s.devices)} devices recorded`} />
+        <Stat icon="🟢" label="App open now" value={fmtN(s.activeNow)} sub="opened in the last 5 minutes" />
+        <Stat icon="👥" label="Linked users" value={fmtN(s.linkedUsers)} sub={`${fmtN(s.usersInstalled)} accounts marked installed`} />
+        <Stat icon="👤" label="Not signed in" value={fmtN(s.anonymous)} sub="installs with no linked account" />
+      </div>
+      <div className="adm-toolbar">
+        <Chips value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'installed', label: 'Installed' }, { value: 'active', label: 'Active now' }, { value: 'anonymous', label: 'Anonymous' }]} />
+      </div>
+      {rows.length === 0 ? <div className="adm-empty">No installs match.</div> : (
+        <div className="adm-table-wrap"><table className="adm-table">
+          <thead><tr><th>Device</th><th>User</th><th>Platform</th><th>Mode</th><th>Installed</th><th>Last open</th><th>Opens</th></tr></thead>
+          <tbody>{rows.map(i => (
+            <tr key={i.id}>
+              <td><b>{(i.id || '').slice(0, 14)}…</b><br /><span className="adm-muted">first seen {fmtDate(i.firstSeenAt)}</span></td>
+              <td>{i.user ? <><b>{i.user.name}</b><br /><span className="adm-muted">{i.user.email}</span></> : <span className="adm-muted">Not signed in</span>}</td>
+              <td>{i.platform}</td>
+              <td><Badge tone={i.standalone ? 'good' : ''}>{i.standalone ? 'STANDALONE' : 'BROWSER'}</Badge></td>
+              <td className="adm-muted">{fmtDT(i.installedAt)}</td>
+              <td className="adm-muted">{fmtDT(i.lastInstalledOpenAt || i.lastSeenAt)}</td>
+              <td>{fmtN(i.opens)}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
     </div>
   )
 }
@@ -524,6 +576,7 @@ function AppUpdates({ token, onAuthLost, toast }) {
 const NAV = [
   { id: 'overview', label: 'Overview', icon: '📊' },
   { id: 'users', label: 'Users', icon: '👥' },
+  { id: 'installs', label: 'Installs', icon: '📱' },
   { id: 'payments', label: 'Payments', icon: '📲' },
   { id: 'calls', label: 'Calls', icon: '🎥' },
   { id: 'chats', label: 'Chats', icon: '💬' },
@@ -570,6 +623,7 @@ export default function AdminApp() {
         </div>
         {view === 'overview' && <Overview token={token} onAuthLost={onAuthLost} toast={toast} />}
         {view === 'users' && <Users token={token} onAuthLost={onAuthLost} toast={toast} />}
+        {view === 'installs' && <Installs token={token} onAuthLost={onAuthLost} toast={toast} />}
         {view === 'payments' && <Payments token={token} onAuthLost={onAuthLost} toast={toast} />}
         {view === 'calls' && <Calls token={token} onAuthLost={onAuthLost} toast={toast} />}
         {view === 'chats' && <Chats token={token} onAuthLost={onAuthLost} toast={toast} />}

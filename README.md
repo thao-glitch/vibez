@@ -60,15 +60,8 @@ Tap the 🪙 pill in the header anytime for your **Wallet**: coin balance, free-
 ### Safety
 Report and block users (blocked users vanish from Explore/Match/Messages), 18+ gate, safety tips on the Match tab.
 
-## Quick demo accounts (password `demo1234`)
-| Persona | Email |
-|---|---|
-| ♀ Ava (female) | `ava@vibez.app` |
-| ♂ Liam (male) | `liam@vibez.app` |
-
-> To test live matching: open Vibez in one browser signed in as Ava, and in a second browser/incognito signed in as Liam, then tap **Start Matching** in both.
-
-Seeded discovery profiles (13 women with real online portraits, 9 men) populate Explore out of the box; the two demo personas reply in chat so messaging can be tried solo.
+## Accounts
+No demo or seeded profiles ship with the app: everything in Explore, Match and Messages comes from real accounts. Sign up with email & password (or Google) to get started; a provisioned admin account manages the console (`node server/provision-admin.js`).
 
 ## Run it
 
@@ -84,10 +77,7 @@ node server/index.js # terminal 1 — API/ws on :8787
 npm run dev:client   # terminal 2 — Vite on :5173 (proxies /api + sockets)
 ```
 
-Reset the (JSON-file) database to fresh seed data:
-```bash
-npm run seed:reset   # then restart the server
-```
+Start with an empty database: delete `server/data/db.json` (local JSON mode) or clear the `vibez_state` row (Supabase), then restart.
 
 ## Deployment (live)
 - **Production URL:** https://vibez-livid.vercel.app (Vercel project `vibez`, deploy with `vercel deploy --prod`)
@@ -99,8 +89,9 @@ npm run seed:reset   # then restart the server
 
 A full administration console at **`/admin`** (local: http://localhost:8787/admin · live: https://vibez-livid.vercel.app/admin) that shares the same database as the app.
 
-- **Overview:** users, online, calls + minutes, conversations/messages, M-Pesa revenue, coins outstanding, open reports, admins/banned, pricing config
-- **Users:** search & filter (new/online/admins/banned); per-user drawer with coins adjust, ban/unban with reason, grant/revoke admin, reset free allowances, edit profile, delete
+- **Overview:** users, app installs, online, calls + minutes, conversations/messages, M-Pesa revenue, coins outstanding, open reports, admins/banned, pricing config
+- **Users:** search & filter (new/online/installed/admins/banned); per-user drawer with coins adjust, ban/unban with reason, grant/revoke admin, reset free allowances, edit profile, delete
+- **Installs:** every device that installed the app (platform, standalone/browser mode, first/last open, active now) linked to its account when signed in; anonymous installs are kept too
 - **Payments:** every M-Pesa transaction; manually credit (with receipt) or mark failed
 - **Calls:** all video matches with duration, billing type and coins charged
 - **Chats:** inspect every conversation's messages; delete a conversation
@@ -126,6 +117,8 @@ Vibez is an installable **PWA** (Progressive Web App) served from https://vibez-
 
 The installed app runs full-screen like a native app (icon, splash, offline shell) and keeps using the same live account/database.
 
+Installs are recorded per device and monitored in the admin console (**Installs**): platform, standalone/browser mode, first and last open, and active-now presence. An install is linked to the user's account automatically once they sign in on that device (anonymous installs are kept too, so nothing is lost before sign-in).
+
 ### Upgrades (self-updating installs)
 - **Automatic:** a service worker (`client/public/sw.js`) checks for a new deployment every 5 minutes and when the app regains focus. When a new version exists, the in-app banner offers **Update now** → the installed app upgrades **in place** (same install, new code) and reloads.
 - **Announced by admin:** the admin console (`/admin` → **App updates**) can publish an in-app alert (version, message, optional *force* flag that removes “Later”). Users see it in the app and tap Update.
@@ -142,5 +135,5 @@ React + Vite frontend · Node/Express + Socket.IO backend · WebRTC (STUN) · JW
 ## Project layout
 ```
 client/   App.jsx (auth, Explore, Match, Messages, History, profile), styles.css, main.jsx
-server/   index.js (API, matchmaking queues, WebRTC signaling, chat), seed-reset.js
+server/   index.js (API, matchmaking queues, WebRTC signaling, chat), provision-admin.js
 ```

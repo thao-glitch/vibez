@@ -78,7 +78,6 @@ function AuthScreen({ onAuth, toast }) {
     window.google.accounts.id.renderButton(googleWrapRef.current, { theme: 'outline', size: 'large', width: 320, shape: 'pill' })
   }, [])
 
-  const fillDemo = (email) => { setMode('signin'); setForm(f => ({ ...f, email, password: 'demo1234' })) }
 
   return (
     <div className="auth-wrap">
@@ -117,13 +116,7 @@ function AuthScreen({ onAuth, toast }) {
               <span style={{ fontWeight: 900, fontSize: 18 }}><span style={{ color: '#4285F4' }}>G</span><span style={{ color: '#EA4335' }}>o</span><span style={{ color: '#FBBC05' }}>o</span><span style={{ color: '#4285F4' }}>g</span><span style={{ color: '#34A853' }}>l</span><span style={{ color: '#EA4335' }}>e</span></span>
               Continue with Google
             </button>}
-        <div className="demo-box">
-          <p>🧪 <b>Try the demo instantly</b> — tap a demo account (password <b>demo1234</b>), then open Vibez in a second browser/incognito signed in as the other one to test male↔female matching:</p>
-          <div className="demo-chips">
-            <button type="button" onClick={() => fillDemo('ava@vibez.app')}>♀ Ava · demo</button>
-            <button type="button" onClick={() => fillDemo('liam@vibez.app')}>♂ Liam · demo</button>
-          </div>
-        </div>
+        
         <p className="fineprint">18+ only. You can change your name, age, country, bio, photo and password anytime in your profile. Be kind, be safe, report anyone who isn’t.</p>
       </div>
     </div>
@@ -926,7 +919,11 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToastMsg(''), 3600)
   }, [])
 
-  const onAuth = (tok, user) => { localStorage.setItem('vibez_token', tok); setToken(tok); setMe(user); setBooted(true) }
+  const onAuth = (tok, user) => {
+    localStorage.setItem('vibez_token', tok); setToken(tok); setMe(user); setBooted(true)
+    // Lets install tracking link this device's install record to the account.
+    window.dispatchEvent(new Event('vibez:auth'))
+  }
   const logout = () => {
     socketRef.current?.disconnect(); socketRef.current = null; setSocket(null)
     localStorage.removeItem('vibez_token'); setToken(''); setMe(null); setConversations([]); setActiveChatId(null); setTab('explore')

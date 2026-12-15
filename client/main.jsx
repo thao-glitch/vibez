@@ -3,9 +3,14 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import AdminApp from './Admin.jsx'
 import UpdateBanner from './UpdateBanner.jsx'
+import { startInstallTracking } from './install.js'
 import './styles.css'
 
 const isAdminConsole = window.location.pathname.startsWith('/admin')
+
+// Record installs/opens of the Vibez app (including installed PWAs) so they
+// show up in the admin console. The admin console itself is not tracked.
+if (!isAdminConsole) startInstallTracking()
 
 // Register the service worker (production builds only) so Vibez installs as an
 // app on PCs and phones and upgrades itself in place when a new version lands.

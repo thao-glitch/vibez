@@ -3,13 +3,12 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Vibez — global random video matching (Explore / Match / Messages). Males match only with females and vice versa.",
+  "description": "Vibez \u2014 global random video matching (Explore / Match / Messages). Males match only with females and vice versa.",
   "scripts": {
     "dev": "node server/index.js",
     "dev:client": "vite --port 5173",
     "build": "vite build",
-    "start": "NODE_ENV=production node server/index.js",
-    "seed:reset": "node server/seed-reset.js"
+    "start": "NODE_ENV=production node server/index.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

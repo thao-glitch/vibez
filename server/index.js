@@ -136,57 +136,14 @@ function normalizePhone(raw) {
   return '254' + d
 }
 
-// ---------- Seed people (photos: randomuser.me) ----------
-function seedUsers() {
-  // Real online portraits (Unsplash) for the women — large, clear photos for Explore cards
-  const F = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&h=1000&q=80`
-  const M = (n) => `https://randomuser.me/api/portraits/men/${n}.jpg`
-  const pwd = bcrypt.hashSync('demo1234', 8)
-  const raw = [
-    // demo accounts first (password demo1234)
-    { name: 'Ava', gender: 'female', age: 24, country: '🇬🇧 United Kingdom', photo: F('1494790108377-be9c29b29330'), bio: 'Coffee, live music and Sunday markets 🎶 London girl who loves a good random chat.', interests: ['Music', 'Travel', 'Coffee'], joinedDaysAgo: 2, isBot: true, online: true, email: 'ava@vibez.app' },
-    { name: 'Liam', gender: 'male', age: 26, country: '🇨🇦 Canada', photo: M(32), bio: 'Hockey fan, amateur photographer. Ask me about Toronto in autumn 🍁', interests: ['Photography', 'Sports', 'Travel'], joinedDaysAgo: 1, isBot: true, online: true, email: 'liam@vibez.app' },
-    { name: 'Sofia', gender: 'female', age: 22, country: '🇪🇸 Spain', photo: F('1524504388940-b1c1722653e1'), bio: 'Madrid → the world. Dancing, tapas and teaching Spanish 💃', interests: ['Dance', 'Food', 'Languages'], joinedDaysAgo: 0, online: true },
-    { name: 'Mateo', gender: 'male', age: 27, country: '🇦🇷 Argentina', photo: M(22), bio: 'Football, asado and guitar. Buenos Aires nights are unmatched ⚽', interests: ['Football', 'Music', 'Food'], joinedDaysAgo: 3, online: true },
-    { name: 'Yuki', gender: 'female', age: 25, country: '🇯🇵 Japan', photo: F('1529626455594-4ff0802cfb7e'), bio: 'Anime, indie games and the best ramen in Tokyo 🍜', interests: ['Anime', 'Gaming', 'Food'], joinedDaysAgo: 0, online: false },
-    { name: 'Kenji', gender: 'male', age: 28, country: '🇯🇵 Japan', photo: M(45), bio: 'Software dev by day, street photographer by night 📸', interests: ['Photography', 'Tech', 'Travel'], joinedDaysAgo: 5, online: true },
-    { name: 'Amara', gender: 'female', age: 23, country: '🇳🇬 Nigeria', photo: F('1531123897727-8f129e1688ce'), bio: 'Lagos energy ✨ Afrobeats, fashion and big dreams.', interests: ['Music', 'Fashion', 'Dance'], joinedDaysAgo: 1, online: true },
-    { name: 'Chidi', gender: 'male', age: 29, country: '🇳🇬 Nigeria', photo: M(85), bio: 'Tech founder, chess player, still claims I can out-dance anyone ♟️', interests: ['Tech', 'Chess', 'Music'], joinedDaysAgo: 12, online: false },
-    { name: 'Priya', gender: 'female', age: 26, country: '🇮🇳 India', photo: F('1573496359142-b8d87734a5a2'), bio: 'Mumbai. Books, mountains and very honest movie opinions 📚', interests: ['Books', 'Travel', 'Film'], joinedDaysAgo: 45, online: true },
-    { name: 'Arjun', gender: 'male', age: 25, country: '🇮🇳 India', photo: M(75), bio: 'Cricket, coding and the perfect masala chai 🏏', interests: ['Sports', 'Tech', 'Food'], joinedDaysAgo: 4, online: true },
-    { name: 'Léa', gender: 'female', age: 24, country: '🇫🇷 France', photo: F('1517841905240-472988babdf9'), bio: 'Parisian, croissant enthusiast, museum wanderer 🇫🇷', interests: ['Art', 'Food', 'Travel'], joinedDaysAgo: 6, online: false },
-    { name: 'Lucas', gender: 'male', age: 23, country: '🇧🇷 Brazil', photo: M(11), bio: 'Rio de Janeiro. Surf, samba and sunsets 🌊', interests: ['Surf', 'Music', 'Sports'], joinedDaysAgo: 2, online: true },
-    { name: 'Emma', gender: 'female', age: 27, country: '🇺🇸 United States', photo: F('1438761681033-6461ffad8d80'), bio: 'NYC based. Broadway, brunch and borderline-too-many plants 🪴', interests: ['Theatre', 'Food', 'Art'], joinedDaysAgo: 60, online: true },
-    { name: 'Noah', gender: 'male', age: 24, country: '🇦🇺 Australia', photo: M(36), bio: 'Sydney surfer. Road trips and campfire stories 🏄', interests: ['Surf', 'Travel', 'Music'], joinedDaysAgo: 0, online: false },
-    { name: 'Freya', gender: 'female', age: 21, country: '🇸🇪 Sweden', photo: F('1508214751196-bcfd4ca60f91'), bio: 'Stockholm. Northern lights chaser and fika lover 🇸🇪', interests: ['Travel', 'Books', 'Nature'], joinedDaysAgo: 8, online: true },
-    { name: 'Emre', gender: 'male', age: 30, country: '🇹🇷 Türkiye', photo: M(52), bio: 'Istanbul bridges two continents — so do I 🌉 Tea, football, history.', interests: ['History', 'Football', 'Food'], joinedDaysAgo: 20, online: false },
-    { name: 'Zainab', gender: 'female', age: 28, country: '🇦🇪 UAE', photo: F('1487412720507-e7ab37603c6f'), bio: 'Dubai desert drives and design books 🏜️', interests: ['Design', 'Travel', 'Film'], joinedDaysAgo: 3, online: true },
-    { name: 'Diego', gender: 'male', age: 26, country: '🇲🇽 Mexico', photo: M(64), bio: 'CDMX foodie. Tacos are a personality trait 🌮', interests: ['Food', 'Music', 'Travel'], joinedDaysAgo: 1, online: true },
-    { name: 'Chloe', gender: 'female', age: 22, country: '🇦🇺 Australia', photo: F('1544005313-94ddf0286df2'), bio: 'Sydney beaches, flat whites and weekend road trips 🏖️', interests: ['Travel', 'Music', 'Beach'], joinedDaysAgo: 0, online: true },
-    { name: 'Mei', gender: 'female', age: 25, country: '🇸🇬 Singapore', photo: F('1531746020798-e6953c6e8e04'), bio: 'Singapore city girl. Foodie first, everything else second 🍜', interests: ['Food', 'Travel', 'Film'], joinedDaysAgo: 1, online: true },
-    { name: 'Lucia', gender: 'female', age: 24, country: '🇮🇹 Italy', photo: F('1492106087820-71f1a00d2b11'), bio: 'Rome. Espresso, old streets and people-watching in Piazza Navona ☕', interests: ['Art', 'Food', 'History'], joinedDaysAgo: 4, online: false },
-    { name: 'Ingrid', gender: 'female', age: 26, country: '🇳🇴 Norway', photo: F('1488426862026-3ee34a7d66df'), bio: 'Oslo fjords and midnight sun hikes 🏔️', interests: ['Nature', 'Travel', 'Books'], joinedDaysAgo: 2, online: true },
-  ]
-  return raw.map((u, i) => ({
-    id: 'seed_' + u.name.toLowerCase(),
-    name: u.name, email: u.email || `seed${i}@vibez.app`,
-    passwordHash: u.email ? pwd : bcrypt.hashSync('seed-only-' + i + Math.random(), 8),
-    googleSub: null, gender: u.gender, age: u.age, country: u.country,
-    bio: u.bio, photoUrl: u.photo, interests: u.interests,
-    createdAt: now() - u.joinedDaysAgo * DAY - i * 3600000,
-    lastActiveAt: now() - (u.online ? 5 * 60000 : 26 * 3600000),
-    blockedIds: [], likedIds: [], isSeed: true, isBot: !!u.isBot,
-    seededOnline: u.online,
-  }))
-}
-
 // ---------- DB ----------
 let db
 function loadDb() {
   if (fs.existsSync(DB_FILE)) {
-    try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); if (db.users?.length) return } catch {}
+    try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); return } catch {}
   }
-  db = { users: seedUsers(), conversations: [], calls: [], reports: [] }
+  // No demo/seeded data: the app starts empty and only ever holds real accounts.
+  db = { users: [], conversations: [], calls: [], reports: [] }
   saveDb()
 }
 let saveTimer = null
@@ -221,6 +178,7 @@ async function reloadStateFromSupabase() {
     db = data.data
     db.users.forEach(ensureWalletFields)
     if (!Array.isArray(db.payments)) db.payments = []
+    if (!Array.isArray(db.installs)) db.installs = []
     return true
   }
   return false
@@ -243,6 +201,7 @@ if (!Array.isArray(db.adminAudit)) db.adminAudit = []
 if (!db.appNotice) db.appNotice = { active: false }
 if (!db.matchCharges) db.matchCharges = {}
 if (!Array.isArray(db.appUpdates)) db.appUpdates = []
+if (!Array.isArray(db.installs)) db.installs = []
 
 // ---------- Helpers ----------
 const oppositeOf = (g) => (g === 'male' ? 'female' : g === 'female' ? 'male' : null)
@@ -327,6 +286,24 @@ async function requireAdmin(req, res, next) {
   } catch (e) { res.status(500).json({ error: 'Admin check failed: ' + e.message }) }
 }
 const cleanText = (s, max = 2000) => String(s || '').trim().slice(0, max)
+// Coarse platform label for recorded app installs (admin console only).
+function platformFromUA(ua = '') {
+  if (/iphone|ipad|ipod/i.test(ua)) return 'iOS'
+  if (/macintosh/i.test(ua) && /mobile/i.test(ua)) return 'iOS' // iPadOS reports a Mac UA
+  if (/android/i.test(ua)) return 'Android'
+  if (/windows/i.test(ua)) return 'Windows'
+  if (/macintosh|mac os x/i.test(ua)) return 'macOS'
+  if (/linux/i.test(ua)) return 'Linux'
+  return 'Other'
+}
+const INSTALL_MAX = 2000
+function cleanInstalls() {
+  if (!Array.isArray(db.installs)) db.installs = []
+  if (db.installs.length > INSTALL_MAX) {
+    db.installs.sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0))
+    db.installs = db.installs.slice(0, INSTALL_MAX)
+  }
+}
 // Wrap async route handlers so rejected promises reach the error middleware.
 const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
 
@@ -379,8 +356,7 @@ app.post('/api/auth/email/signup', async (req, res) => {
   if (!['male', 'female'].includes(gender)) return res.status(400).json({ error: 'Please choose Male or Female — Vibez matches males only with females and vice versa.' })
   if (!age || Number(age) < 18) return res.status(400).json({ error: 'You must be 18 or over to use Vibez.' })
   if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' })
-  if (db.users.find(u => u.email === em && !u.isSeed)) return res.status(409).json({ error: 'An account with this email already exists. Try signing in.' })
-  if (db.users.find(u => u.email === em)) return res.status(409).json({ error: 'That email belongs to a demo account — sign in with it instead.' })
+  if (db.users.find(u => u.email === em)) return res.status(409).json({ error: 'An account with this email already exists. Try signing in.' })
   const user = {
     id: uid(), name: cleanText(name, 60), email: em,
     passwordHash: await bcrypt.hash(password, 10), googleSub: null,
@@ -711,24 +687,6 @@ app.get('/api/conversations/:id/messages', requireAuth, (req, res) => {
   res.json({ conversation: conversationView(c, req.me), messages: c.messages })
 })
 
-const BOT_REPLIES = [
-  'Hey! 👋 Nice to meet you on Vibez — where are you chatting from?',
-  'Haha love that! Tell me more 😄',
-  'That sounds amazing. How did you get into that?',
-  'We should do a video call sometime — hit Match and maybe we get lucky 🎥',
-  'Oh nice! What have you been up to today?',
-  'Totally agree with you on that one.',
-]
-function maybeBotReply(conv, fromUser) {
-  const partner = byId(conv.participantIds.find(id => id !== fromUser.id))
-  if (!partner?.isBot) return
-  setTimeout(() => {
-    const msg = { id: uid(), senderId: partner.id, text: BOT_REPLIES[Math.floor(Math.random() * BOT_REPLIES.length)], at: now(), readBy: [partner.id] }
-    conv.messages.push(msg); conv.updatedAt = now(); saveDb()
-    emitToUser(fromUser.id, 'message:new', { conversationId: conv.id, message: msg })
-  }, 1300 + Math.random() * 800)
-}
-
 app.post('/api/conversations/:id/messages', requireAuth, (req, res) => {
   const c = db.conversations.find(x => x.id === req.params.id)
   if (!c || !c.participantIds.includes(req.me.id)) return res.status(404).json({ error: 'Conversation not found.' })
@@ -739,7 +697,6 @@ app.post('/api/conversations/:id/messages', requireAuth, (req, res) => {
   c.messages.push(msg); c.updatedAt = now(); saveDb()
   const partnerId = c.participantIds.find(id => id !== req.me.id)
   emitToUser(partnerId, 'message:new', { conversationId: c.id, message: msg })
-  maybeBotReply(c, req.me)
   res.status(201).json({ message: msg, wallet: walletFor(req.me) })
 })
 
@@ -936,6 +893,66 @@ app.get('/api/app/version', (req, res) => {
   res.json({ version: APP_VERSION, notice: (db.appNotice && db.appNotice.active) ? db.appNotice : null })
 })
 
+// ---------- App installs & presence ----------
+// Reported by the client (client/install.js) when Vibez is installed or opened
+// as an installed app. Anonymous installs are recorded too, then linked to the
+// account once the user signs in on that device. Visible in /admin -> Installs.
+app.post('/api/app/install', ah(async (req, res) => {
+  if (supabase) await reloadStateFromSupabase().catch(() => {})
+  const b = req.body || {}
+  const installId = cleanText(b.installId, 80)
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(installId)) return res.status(400).json({ error: 'Invalid install id.' })
+  const event = ['open', 'installed', 'heartbeat'].includes(b.event) ? b.event : 'open'
+  const installed = !!b.installed
+  const standalone = installed && (b.displayMode === 'standalone' || b.standalone === true)
+
+  // Optional auth: link the install to the signed-in account.
+  let user = null
+  const h = req.headers.authorization || ''
+  if (h.startsWith('Bearer ')) {
+    try { const u = byId(jwt.verify(h.slice(7), JWT_SECRET).sub); if (u && !u.banned) user = u } catch { /* anonymous */ }
+  }
+
+  cleanInstalls()
+  let rec = db.installs.find(x => x.id === installId)
+  if (!rec) {
+    // Don't collect plain browser visits; start a record on install or when the
+    // installed app is opened (covers iOS, where no install event fires).
+    if (!installed) return res.json({ ok: true, recorded: false })
+    rec = {
+      id: installId, firstSeenAt: now(), lastSeenAt: now(), installedAt: null,
+      lastInstalledOpenAt: null, opens: 0, standalone: false,
+      platform: platformFromUA(req.headers['user-agent']),
+      userId: null, userIds: [],
+    }
+    db.installs.push(rec)
+  }
+  rec.lastSeenAt = now()
+  rec.platform = rec.platform || platformFromUA(req.headers['user-agent'])
+  if (installed) {
+    if (!rec.installedAt) rec.installedAt = now()
+    rec.standalone = rec.standalone || standalone
+    if (standalone || event === 'installed') rec.lastInstalledOpenAt = now()
+  }
+  if (event !== 'heartbeat') rec.opens = (rec.opens || 0) + 1
+  if (user) {
+    rec.userId = user.id
+    if (!Array.isArray(rec.userIds)) rec.userIds = []
+    if (!rec.userIds.includes(user.id)) rec.userIds.push(user.id)
+    user.lastActiveAt = now()
+    if (installed) {
+      user.installed = true
+      user.installedAt = user.installedAt || rec.installedAt
+      user.installPlatform = rec.platform
+      user.installIds = user.installIds || []
+      if (!user.installIds.includes(rec.id) && user.installIds.length < 20) user.installIds.push(rec.id)
+      if (standalone || event === 'installed') user.lastAppOpenAt = now()
+    }
+  }
+  saveDb()
+  res.json({ ok: true, recorded: true })
+}))
+
 // ---------- Admin API (console at /admin shares this database) ----------
 function adminUserView(u) {
   const convs = db.conversations.filter(c => c.participantIds.includes(u.id))
@@ -948,6 +965,8 @@ function adminUserView(u) {
     country: u.country || '', bio: u.bio || '', photoUrl: u.photoUrl || '', interests: u.interests || [],
     createdAt: u.createdAt, lastActiveAt: u.lastActiveAt, online: onlineUsers.has(u.id) || !!u.seededOnline,
     banned: !!u.banned, banReason: u.banReason || null, isAdmin: isAdminUser(u), isSeed: !!u.isSeed, googleLinked: !!u.googleSub,
+    installed: !!u.installed, installedAt: u.installedAt || null, installPlatform: u.installPlatform || null,
+    lastAppOpenAt: u.lastAppOpenAt || null, installDevices: (u.installIds || []).length,
     coins: u.coins || 0, freeMatchesUsed: u.freeMatchesUsed || 0, chatTicketsUsed: u.chatTicketsUsed || 0,
     stats: {
       conversations: convs.length, messages: msgs, calls: calls.length,
@@ -978,6 +997,12 @@ app.get('/api/admin/stats', requireAdmin, (req, res) => {
       admins: users.filter(isAdminUser).length,
       byGender: { male: users.filter(u => u.gender === 'male').length, female: users.filter(u => u.gender === 'female').length, unset: users.filter(u => !u.gender).length },
       online: onlineUsers.size,
+      installs: {
+        devices: (db.installs || []).length,
+        installed: (db.installs || []).filter(i => i.installedAt).length,
+        activeNow: (db.installs || []).filter(i => (i.lastInstalledOpenAt || 0) > now() - 5 * 60000).length,
+        usersInstalled: users.filter(u => u.installed).length,
+      },
       conversations: db.conversations.length,
       messages: db.conversations.reduce((n, c) => n + (c.messages || []).length, 0),
       calls: callCount, callMinutes: Math.round(callMinutes),
@@ -1002,7 +1027,34 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
   if (filter === 'banned') list = list.filter(u => u.banned)
   if (filter === 'online') list = list.filter(u => onlineUsers.has(u.id) || u.seededOnline)
   if (filter === 'new') list = list.filter(u => (now() - u.createdAt) < 7 * DAY)
+  if (filter === 'installed') list = list.filter(u => u.installed)
   res.json({ total: list.length, users: list.slice(offset, offset + limit).map(adminUserView) })
+})
+
+// Every recorded app install/device, with the account linked to it (if any).
+app.get('/api/admin/installs', requireAdmin, (req, res) => {
+  const cutoff = now() - 5 * 60000
+  const list = [...(db.installs || [])].sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0))
+  const installs = list.slice(0, 500).map(i => {
+    const u = byId(i.userId)
+    return {
+      id: i.id, firstSeenAt: i.firstSeenAt, lastSeenAt: i.lastSeenAt,
+      installedAt: i.installedAt || null, lastInstalledOpenAt: i.lastInstalledOpenAt || null,
+      standalone: !!i.standalone, platform: i.platform || 'Other', opens: i.opens || 0,
+      user: u ? { id: u.id, name: u.name, email: u.email } : null,
+    }
+  })
+  res.json({
+    summary: {
+      devices: list.length,
+      installed: list.filter(i => i.installedAt).length,
+      activeNow: list.filter(i => (i.lastInstalledOpenAt || 0) > cutoff).length,
+      anonymous: list.filter(i => !i.userId).length,
+      linkedUsers: new Set(list.map(i => i.userId).filter(Boolean)).size,
+      usersInstalled: db.users.filter(u => u.installed).length,
+    },
+    installs,
+  })
 })
 
 app.patch('/api/admin/users/:id', requireAdmin, ah(async (req, res) => {
