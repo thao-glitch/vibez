@@ -58,6 +58,7 @@ function AuthScreen({ onAuth, toast }) {
         method: 'POST',
         body: { demoProfile: { email: 'alex.morgan@gmail.com', name: 'Alex Morgan', picture: 'https://randomuser.me/api/portraits/lego/1.jpg' } },
       })
+      if (data.needsOnboarding) alert(`Please fill in all required details to continue: ${(data.missing || ['gender', 'age', 'country']).join(', ')}.`)
       onAuth(data.token, data.user)
     } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
   }
@@ -71,6 +72,7 @@ function AuthScreen({ onAuth, toast }) {
         setBusy(true)
         try {
           const data = await api('/api/auth/google', { method: 'POST', body: { credential: resp.credential } })
+          if (data.needsOnboarding) alert(`Please fill in all required details to continue: ${(data.missing || ['gender', 'age', 'country']).join(', ')}.`)
           onAuth(data.token, data.user)
         } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
       },
@@ -112,7 +114,7 @@ function AuthScreen({ onAuth, toast }) {
         <div className="divider">or continue with</div>
         {GOOGLE_CLIENT_ID
           ? <div id="googleBtnWrap" ref={googleWrapRef} />
-          : <button type="button" className="google-btn" onClick={googleDemo} disabled={busy}>
+          : <button type="button" className="google-btn" onClick={() => import.meta.env.DEV ? googleDemo() : setErr('Google sign-in is not configured on this deployment yet. Use email & password, or ask the admin to add the Google client ID.')} disabled={busy}>
               <span style={{ fontWeight: 900, fontSize: 18 }}><span style={{ color: '#4285F4' }}>G</span><span style={{ color: '#EA4335' }}>o</span><span style={{ color: '#FBBC05' }}>o</span><span style={{ color: '#4285F4' }}>g</span><span style={{ color: '#34A853' }}>l</span><span style={{ color: '#EA4335' }}>e</span></span>
               Continue with Google
             </button>}
@@ -131,6 +133,12 @@ function Onboarding({ user, token, onDone, onLogout }) {
   const [err, setErr] = useState('')
   const save = async (e) => {
     e.preventDefault()
+    const missing = []
+    if (!gender) missing.push('gender')
+    if (!age || Number(age) < 18) missing.push('age (18+)')
+    if (!country) missing.push('country')
+    if (missing.length) { setErr(`Please fill in all required details: ${missing.join(', ')}.`); return }
+    setErr('')
     try {
       const data = await api('/api/me', { method: 'PATCH', token, body: { gender, age: Number(age), country } })
       onDone(data.user)
@@ -139,6 +147,7 @@ function Onboarding({ user, token, onDone, onLogout }) {
   return (
     <div className="auth-wrap"><div className="auth-card">
       <div className="logo"><span className="logo-mark">💞</span><span>Vibez<small>ONE LAST STEP</small></span></div>
+      <div className="error" style={{ marginTop: 14 }}>⚠️ Your Google account didn’t include all the details Vibez needs. Please fill in <b>gender</b>, <b>age</b> and <b>country</b> to continue.</div>
       <p className="auth-tag">Welcome, {user.name}! Vibez strictly matches <b>males only with females</b> and vice versa, so tell us who you are to enter Explore.</p>
       {err && <div className="error">{err}</div>}
       <form onSubmit={save}>
@@ -243,6 +252,7 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
   const [camOff, setCamOff] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [billing, setBilling] = useState(null)
+  const [hasStream, setHasStream] = useState(false)
   const [error, setError] = useState('')
   const localRef = useRef(null), remoteRef = useRef(null)
   const pcRef = useRef(null), streamRef = useRef(null)
@@ -259,7 +269,16 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
     const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
     streamRef.current = stream
     if (localRef.current) localRef.current.srcObject = stream
+    setHasStream(true)
     return stream
+  }
+
+  // Turn the camera/mic fully OFF (releases the device, the indicator light goes out)
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach(t => t.stop())
+    streamRef.current = null
+    if (localRef.current) localRef.current.srcObject = null
+    setHasStream(false); setCamOff(false); setMuted(false)
   }
 
   const cleanupPeer = () => {
@@ -309,6 +328,7 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
       if (phaseRef.current === 'matched') {
         toast(reason === 'insufficient_coins' ? '💸 Call ended — you ran out of coins! Top up to keep matching.' : reason === 'next' ? 'You skipped to the next person 👋' : 'Your partner left the call 👋')
         setPhase('idle'); setBilling(null)
+        if (reason !== 'next') stopCamera()
       }
     }
     const onPayment = (payload) => { setPhase('idle'); onPaymentRequired?.(payload) }
@@ -342,6 +362,7 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
           if (phaseRef.current !== 'matched') return
           toast(reason === 'insufficient_coins' ? '💸 Call ended — you ran out of coins! Top up to keep matching.' : reason === 'player_left' ? 'Your partner left the call 👋' : 'Call ended 👋')
           setPhase('idle'); setBilling(null)
+          if (reason !== 'next') stopCamera()
         },
         onError: (msg) => { setError(msg); setPhase('idle'); toast(msg) },
         onRemoteStream: (stream) => { if (remoteRef.current) remoteRef.current.srcObject = stream },
@@ -379,12 +400,14 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
   const stopSearch = () => {
     if (transportRef.current === 'supa') matcherRef.current?.end()
     else socket?.emit('match:stop-search')
-    setPhase('idle')
+    setPhase('idle'); setPartner(null)
+    stopCamera()   // pressing stop matching turns the camera off
   }
   const endCall = () => {
     if (transportRef.current === 'supa') matcherRef.current?.end()
     else { cleanupPeer(); socket?.emit('match:end') }
     setPartner(null); setPhase('idle'); setBilling(null)
+    stopCamera()   // ending the call turns the camera off
   }
   const next = async () => {
     cleanupPeer(); setPartner(null)
@@ -442,7 +465,7 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
             <span className="match-timer">{billing?.type === 'paid' ? `🪙 ${billing.perMinuteCost}/min` : '🆓 free match'}</span>
           </div>
         )}
-        {(phase !== 'idle' || streamRef.current) && (
+        {hasStream && (
           <div className="video-self">
             <video ref={localRef} autoPlay playsInline muted />
             <span className="self-label">You{camOff ? ' · cam off' : ''}</span>
@@ -452,7 +475,8 @@ function MatchView({ me, socket, toast, openChatWith, openProfile, autoStartNonc
 
       <div className="match-controls">
         {phase === 'idle' && <button className="btn-primary" style={{ fontSize: 18, padding: '16px 34px' }} onClick={start}>🎥 Start Matching</button>}
-        {phase === 'searching' && <button className="btn-danger" onClick={stopSearch}>✕ Stop searching</button>}
+        {phase !== 'matched' && hasStream && <button className="ctrl-btn" onClick={toggleCam} aria-label="Camera" title={camOff ? 'Turn camera on' : 'Turn camera off'}>{camOff ? '🚫' : '🎥'}</button>}
+        {phase === 'searching' && <button className="btn-danger" onClick={stopSearch}>✕ Stop matching</button>}
         {phase === 'matched' && <>
           <button className="ctrl-btn" onClick={toggleMute} aria-label="Mute">{muted ? '🔇' : '🎙️'}</button>
           <button className="ctrl-btn" onClick={toggleCam} aria-label="Camera">{camOff ? '🚫' : '🎥'}</button>

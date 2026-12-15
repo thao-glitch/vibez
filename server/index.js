@@ -406,7 +406,11 @@ app.post('/api/auth/google', async (req, res) => {
   } else { user.googleSub = profile.sub; if (!user.photoUrl && profile.picture) user.photoUrl = profile.picture; user.lastActiveAt = now() }
   if (user.banned) return res.status(403).json({ error: `Your account is suspended${user.banReason ? ': ' + user.banReason : ''}. Contact Vibez support.` })
   saveDb()
-  res.json({ token: sign(user), user: sanitize(user), needsOnboarding: !user.gender || !user.age })
+  const missing = []
+  if (!user.gender) missing.push('gender')
+  if (!user.age) missing.push('age')
+  if (!user.country) missing.push('country')
+  res.json({ token: sign(user), user: sanitize(user), needsOnboarding: missing.length > 0, missing })
 })
 
 // ---------- Me ----------
